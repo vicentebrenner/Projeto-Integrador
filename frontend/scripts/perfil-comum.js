@@ -4,6 +4,7 @@
 // e perfil-gestor.js. Cada página chama estas funções de dentro do seu
 // próprio DOMContentLoaded, depois que showSnackbar/getApiUrl (utils.js)
 // e usuarioLogado já existem.
+/* exported inicializarEstadosCidades, inicializarExclusaoConta, inicializarAlterarSenha */
 
 function inicializarEstadosCidades(mensagemErroEstados) {
     const selectEstado = document.getElementById('perfilEstado');
@@ -21,7 +22,7 @@ function inicializarEstadosCidades(mensagemErroEstados) {
                 selectEstado.appendChild(option);
             });
         } catch (error) {
-            console.error('Erro ao carregar estados:', error);
+            logger.error('Erro ao carregar estados:', error);
             showSnackbar(mensagemErroEstados, 'error');
         }
     }
@@ -46,7 +47,7 @@ function inicializarEstadosCidades(mensagemErroEstados) {
                 selectCidade.value = cidadeSelecionada;
             }
         } catch (error) {
-            console.error('Erro ao carregar cidades:', error);
+            logger.error('Erro ao carregar cidades:', error);
             selectCidade.innerHTML = '<option value="">Erro ao carregar</option>';
         }
     }
@@ -148,7 +149,7 @@ function inicializarExclusaoConta(usuarioLogado) {
                     }
                 }
             } catch (error) {
-                console.error("Erro ao excluir conta:", error);
+                logger.error("Erro ao excluir conta:", error);
                 showSnackbar('Erro de conexão. Verifique sua internet e tente novamente.', 'error');
             } finally {
                 if (btnExcluirConfirmar) btnExcluirConfirmar.disabled = false;
@@ -257,7 +258,7 @@ function inicializarAlterarSenha(usuarioLogado) {
                 showSnackbar(mensagemFinal, 'error');
             }
         } catch (error) {
-            console.error('Erro na alteração de senha:', error);
+            logger.error('Erro na alteração de senha:', error);
             showSnackbar('Erro de conexão. Verifique sua internet e tente novamente.', 'error');
         } finally {
             if (btnAlterarSenha) btnAlterarSenha.disabled = false;

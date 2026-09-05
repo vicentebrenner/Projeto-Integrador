@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // --- DADOS DO PERFIL (Integrado com API) ---
-    let dadosPerfil = {
+    const dadosPerfil = {
         nome: usuarioLogado.nome || "Gestor",
         username: "",
         whatsapp: "",
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }, 1500);
                     return;
                 }
-                console.warn(err);
+                logger.warn(err);
                 showSnackbar('Não foi possível carregar seus dados. Verifique sua conexão e tente novamente.', 'error');
                 carregarPerfil();
             });
@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 return res.json();
             })
-            .then(data => {
+            .then(() => {
                 // ATUALIZAR INTERFACE (COR DO AVATAR NA NAVBAR)
                 const navIcone = document.getElementById('perfilIcone');
                 if (navIcone) {
@@ -140,7 +140,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 1000);
             })
             .catch(err => {
-                console.error(err);
+                logger.error(err);
                 const inputUsername = document.getElementById('perfilUsername');
                 if (err.message && err.message.includes("Username já está em uso")) {
                     if (inputUsername) inputUsername.closest('.input-with-prefix').classList.add('input-error');
@@ -264,7 +264,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const inputWhatsapp = document.getElementById('perfilWhatsapp');
     if (inputWhatsapp) {
         inputWhatsapp.addEventListener('input', function (e) {
-            let x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
+            const x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
             e.target.value = !x[2] ? x[1] : '(' + x[1] + ') ' + x[2] + (x[3] ? '-' + x[3] : '');
         });
     }

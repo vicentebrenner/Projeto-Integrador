@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const formLogin = document.getElementById('formLogin');
     if (!formLogin) {
-        console.error('O formulário de login não foi encontrado.');
+        logger.error('O formulário de login não foi encontrado.');
         return;
     }
 
@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         localStorage.setItem('perfilConfigurado', data.bandaId ? 'true' : 'false');
                     }
                 } catch (perfilErr) {
-                    console.warn('Não foi possível verificar perfil:', perfilErr);
+                    logger.warn('Não foi possível verificar perfil:', perfilErr);
                     localStorage.setItem('perfilConfigurado', data.bandaId ? 'true' : 'false');
                 }
 
@@ -104,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 mostrarErro(mensagemErro);
             }
         } catch (error) {
-            console.error('Erro na requisição de login:', error);
+            logger.error('Erro na requisição de login:', error);
             mostrarErro('Não foi possível conectar ao servidor. Verifique se o backend está rodando.');
         }
     });

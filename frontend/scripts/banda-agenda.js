@@ -1,16 +1,11 @@
-// Motor do calendário da página da banda (visão mês/semana/dia, mini-
-// calendário, drag & drop, popover de evento). Extraído de banda.js --
-// era um bloco de ~660 linhas claramente demarcado ali dentro
-// ("MOTOR DO CALENDÁRIO"), sem nenhuma referência a outras seções do
-// arquivo (financeiro, membros, repertório etc.). Carregado antes de
-// banda.js em banda.html; como são scripts clássicos (sem módulos), o
-// que é declarado aqui no nível superior fica disponível para banda.js
-// do mesmo jeito que escapeHtml/getApiUrl (utils.js) já ficam.
-//
-// dadosAgenda também é lido e alterado por banda.js (ao salvar/remover um
-// evento pelo modal e pela lista), por isso continua uma variável
-// compartilhada em vez de virar estado só desta função.
-let dadosAgenda = parseJsonSeguro(localStorage.getItem('dadosAgenda'), []);
+// Motor do calendário da banda (mês/semana/dia, mini-calendário, drag &
+// drop, popover). Extraído de banda.js -- ver eslint.config.mjs pra como
+// isso e banda.js seguem se enxergando (scripts clássicos, sem módulos).
+/* exported dadosAgenda, CAL, MESES, DIAS_SEMANA, HORAS, COR_TIPO, isoToday,
+   isoDate, eventosDosDia, iniciarCalendario, renderCal,
+   renderProximosEventos, onDragStart, onDrop, mostrarPopoverEvento,
+   abrirModalNovaData, carregarAgenda */
+const dadosAgenda = parseJsonSeguro(localStorage.getItem('dadosAgenda'), []);
 
     // ============================================================
     // MOTOR DO CALENDÁRIO (Google Calendar Style)

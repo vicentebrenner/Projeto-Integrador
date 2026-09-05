@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // --- DADOS DO PERFIL (Integrado com API) ---
-    let dadosPerfil = {
+    const dadosPerfil = {
         nome: usuarioLogado.nome || "Músico",
         username: "",
         whatsapp: "",
@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 dadosPerfil.redesSociais = data.redesSociais || "";
                 dadosPerfil.bio = data.biografia || "";
                 if (data.linkVideos) {
-                    try { dadosPerfil.videos = JSON.parse(data.linkVideos); } catch (e) { }
+                    try { dadosPerfil.videos = JSON.parse(data.linkVideos); } catch { }
                 }
 
                 carregarPerfil();
@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }, 1500);
                     return;
                 }
-                console.warn(err);
+                logger.warn(err);
                 showSnackbar('Não foi possível carregar seus dados. Verifique sua conexão e tente novamente.', 'error');
                 carregarPerfil();
                 carregarPortfolio();
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 return res.json();
             })
-            .then(data => {
+            .then(() => {
                 // ATUALIZAR INTERFACE (COR DO AVATAR NA NAVBAR)
                 const navIcone = document.getElementById('perfilIcone');
                 if (navIcone) {
@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 1000);
             })
             .catch(err => {
-                console.error(err);
+                logger.error(err);
                 const inputUsername = document.getElementById('perfilUsername');
                 if (err.message && err.message.includes("Username já está em uso")) {
                     if (inputUsername) inputUsername.closest('.input-with-prefix').classList.add('input-error');
@@ -426,8 +426,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (urlObj.hostname.includes('youtube.com')) {
                 return urlObj.searchParams.get('v');
             }
-        } catch (e) {
-            console.error("URL do YouTube inválida:", url);
+        } catch {
+            logger.error("URL do YouTube inválida:", url);
             return null;
         }
         return null;
@@ -456,7 +456,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 closeModal(); // Fecha o modal após salvar
             });
         } else {
-            console.error(`Erro ao configurar o modal: ${modalId}, ${abrirBtnId}, ${formId}`);
+            logger.error(`Erro ao configurar o modal: ${modalId}, ${abrirBtnId}, ${formId}`);
         }
     }
 
@@ -508,7 +508,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const inputWhatsapp = document.getElementById('perfilWhatsapp');
     if (inputWhatsapp) {
         inputWhatsapp.addEventListener('input', function (e) {
-            let x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
+            const x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
             e.target.value = !x[2] ? x[1] : '(' + x[1] + ') ' + x[2] + (x[3] ? '-' + x[3] : '');
         });
     }
@@ -603,7 +603,7 @@ document.addEventListener('DOMContentLoaded', function () {
             dadosPerfil.bairro = document.getElementById('perfilBairro') ? document.getElementById('perfilBairro').value : "";
             dadosPerfil.local = (cidade && uf) ? `${cidade}/${uf}` : '';
             const blocos = document.querySelectorAll('#listaInstrumentos .instrument-block');
-            let arrayBlocos = [];
+            const arrayBlocos = [];
             let primeiroNivel = '';
             let primeiroExperiencia = '';
             let jaEncontrouPrimeiro = false;
@@ -626,7 +626,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
             });
-            console.log("Salvando instrumentos:", arrayBlocos.join('|'));
+            logger.log("Salvando instrumentos:", arrayBlocos.join('|'));
             dadosPerfil.instrumentos = arrayBlocos.join('|');
             dadosPerfil.nivelHabilidade = primeiroNivel;
             dadosPerfil.tempoExperiencia = primeiroExperiencia;
@@ -771,7 +771,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 renderSino();
             }
         } catch (e) {
-            console.error('Erro ao carregar convites:', e);
+            logger.error('Erro ao carregar convites:', e);
             showSnackbar('Erro ao carregar convites', 'error');
         }
     }
@@ -901,7 +901,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     acceptBtn.disabled = false;
                 }
             } catch (err) {
-                console.error('Erro ao aceitar convite:', err);
+                logger.error('Erro ao aceitar convite:', err);
                 showSnackbar('Erro de conexão com o servidor.', 'error');
                 acceptBtn.disabled = false;
             }
@@ -925,7 +925,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     refuseBtn.disabled = false;
                 }
             } catch (err) {
-                console.error('Erro ao recusar convite:', err);
+                logger.error('Erro ao recusar convite:', err);
                 showSnackbar('Erro de conexão com o servidor.', 'error');
                 refuseBtn.disabled = false;
             }
@@ -965,7 +965,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             renderVagasMusico(vagas, candidaturas);
         } catch (e) {
-            console.error('Erro ao carregar vagas:', e);
+            logger.error('Erro ao carregar vagas:', e);
             container.innerHTML = '<p class="empty-state"><i class="fas fa-exclamation-triangle"></i> Erro de conexão. Tente novamente.</p>';
         }
     }
@@ -1055,7 +1055,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 btnCandidatar.textContent = 'Candidatar-se';
             }
         } catch (err) {
-            console.error('Erro ao se candidatar:', err);
+            logger.error('Erro ao se candidatar:', err);
             showSnackbar('Erro de conexão com o servidor.', 'error');
             btnCandidatar.disabled = false;
             btnCandidatar.textContent = 'Candidatar-se';
@@ -1127,7 +1127,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (selectExp) selectExp.value = experiencia;
 
         let starValue = 0;
-        for (let key in nivelMap) {
+        for (const key in nivelMap) {
             if (nivelMap[key] === nivel) {
                 starValue = parseInt(key);
                 break;

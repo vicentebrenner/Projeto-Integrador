@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             if(res.ok) {
-                let json = await res.json();
+                const json = await res.json();
                 dadosFinanceiros = json.map(t => ({
                     id: t.id,
                     tipo: t.tipo,
@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     } catch(e) {
-        console.warn('Erro API Financeiro', e);
+        logger.warn('Erro API Financeiro', e);
         showSnackbar('Erro ao carregar dados financeiros.', 'error');
     }
         const tabela = document.getElementById('corpoTabelaFinanceira');
@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const canvasEvolucao = document.getElementById('graficoEvolucao');
 
         if (!tabela || !saldoEl || !receitaEl || !despesaEl || !canvasEvolucao) {
-            console.error("Elementos essenciais do financeiro não encontrados.");
+            logger.error("Elementos essenciais do financeiro não encontrados.");
             return;
         }
 
@@ -447,7 +447,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             showSnackbar('Erro ao remover membro da banda.', 'error');
                         }
                     } catch (e) {
-                        console.error('Erro ao remover membro:', e);
+                        logger.error('Erro ao remover membro:', e);
                         showSnackbar('Erro de conexão ao remover membro. Tente novamente.', 'error');
                     }
                 }
@@ -479,7 +479,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     } catch(e) {
-        console.warn('Erro API Músicas', e);
+        logger.warn('Erro API Músicas', e);
         showSnackbar('Erro ao carregar repertório.', 'error');
     }
         renderRepertorioLista();
@@ -490,6 +490,39 @@ document.addEventListener('DOMContentLoaded', function() {
         EM_ESTUDO: { label: 'Em estudo', classe: 'status-pausada' },
         PRONTA: { label: 'Pronta', classe: 'status-aberta' }
     };
+
+    function ordenarListaRepertorio(lista, ordem) {
+        if (ordem === 'status') {
+            const ordemStatus = { NOVA: 0, EM_ESTUDO: 1, PRONTA: 2 };
+            return lista.sort((a, b) => (ordemStatus[a.status] ?? 0) - (ordemStatus[b.status] ?? 0) || a.nome.localeCompare(b.nome));
+        }
+        return lista.sort((a, b) => a.nome.localeCompare(b.nome));
+    }
+
+    function criarCardMusica(musica) {
+        const statusInfo = STATUS_MUSICA_INFO[musica.status] || STATUS_MUSICA_INFO.NOVA;
+        const card = document.createElement('div');
+        card.className = 'repertorio-card-modern';
+        card.innerHTML = `
+            <div class="rep-card-icon">
+                <i class="fas fa-music"></i>
+            </div>
+            <div class="rep-card-info">
+                <h4>${escapeHtml(musica.nome)}</h4>
+                <p class="origin"><i class="fas fa-user-edit"></i> ${escapeHtml(musica.origem) || 'Desconhecido'}</p>
+            </div>
+            <span class="status-badge ${statusInfo.classe}">${statusInfo.label}</span>
+            <div class="rep-card-actions">
+                ${musica.partituraUrl ? `
+                    <button class="btn-icon-modern btn-ver-partitura-modern" data-partitura-url="${escapeHtml(musica.partituraUrl)}" title="Ver partitura"><i class="fas fa-eye"></i></button>
+                    <a class="btn-icon-modern" href="${escapeHtml(musica.partituraUrl)}" download title="Baixar cifra"><i class="fas fa-download"></i></a>
+                ` : '<span class="no-sheet">Sem partitura</span>'}
+                <button class="btn-icon-modern link-desativado" data-tooltip="Em breve..." title="Ouvir áudio"><i class="fas fa-headphones"></i></button>
+                <button class="btn-icon-modern btn-editar-musica" data-id="${musica.id}" title="Editar música"><i class="fas fa-edit"></i></button>
+                <button class="btn-icon-modern btn-remover" data-tipo="repertorio" data-id="${musica.id}" title="Remover música"><i class="fas fa-trash-alt"></i></button>
+            </div>`;
+        return card;
+    }
 
     function renderRepertorioLista() {
         const containerCards = document.getElementById('corpoRepertorioCards');
@@ -506,18 +539,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const query = buscaInput ? buscaInput.value.trim().toLowerCase() : '';
         const ordem = ordenarSelect ? ordenarSelect.value : 'nome';
 
-        let lista = query
+        const lista = query
             ? dadosRepertorio.filter(m =>
                 (m.nome || '').toLowerCase().includes(query) ||
                 (m.origem || '').toLowerCase().includes(query))
             : [...dadosRepertorio];
-
-        if (ordem === 'status') {
-            const ordemStatus = { NOVA: 0, EM_ESTUDO: 1, PRONTA: 2 };
-            lista.sort((a, b) => (ordemStatus[a.status] ?? 0) - (ordemStatus[b.status] ?? 0) || a.nome.localeCompare(b.nome));
-        } else {
-            lista.sort((a, b) => a.nome.localeCompare(b.nome));
-        }
+        ordenarListaRepertorio(lista, ordem);
 
         if (lista.length === 0) {
             containerCards.innerHTML = '<p class="empty-state"><i class="fas fa-search"></i><br>Nenhuma música encontrada.</p>';
@@ -525,30 +552,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const fragment = document.createDocumentFragment();
-        lista.forEach((musica) => {
-            const statusInfo = STATUS_MUSICA_INFO[musica.status] || STATUS_MUSICA_INFO.NOVA;
-            const card = document.createElement('div');
-            card.className = 'repertorio-card-modern';
-            card.innerHTML = `
-                <div class="rep-card-icon">
-                    <i class="fas fa-music"></i>
-                </div>
-                <div class="rep-card-info">
-                    <h4>${escapeHtml(musica.nome)}</h4>
-                    <p class="origin"><i class="fas fa-user-edit"></i> ${escapeHtml(musica.origem) || 'Desconhecido'}</p>
-                </div>
-                <span class="status-badge ${statusInfo.classe}">${statusInfo.label}</span>
-                <div class="rep-card-actions">
-                    ${musica.partituraUrl ? `
-                        <button class="btn-icon-modern btn-ver-partitura-modern" data-partitura-url="${escapeHtml(musica.partituraUrl)}" title="Ver partitura"><i class="fas fa-eye"></i></button>
-                        <a class="btn-icon-modern" href="${escapeHtml(musica.partituraUrl)}" download title="Baixar cifra"><i class="fas fa-download"></i></a>
-                    ` : '<span class="no-sheet">Sem partitura</span>'}
-                    <button class="btn-icon-modern link-desativado" data-tooltip="Em breve..." title="Ouvir áudio"><i class="fas fa-headphones"></i></button>
-                    <button class="btn-icon-modern btn-editar-musica" data-id="${musica.id}" title="Editar música"><i class="fas fa-edit"></i></button>
-                    <button class="btn-icon-modern btn-remover" data-tipo="repertorio" data-id="${musica.id}" title="Remover música"><i class="fas fa-trash-alt"></i></button>
-                </div>`;
-            fragment.appendChild(card);
-        });
+        lista.forEach((musica) => fragment.appendChild(criarCardMusica(musica)));
         containerCards.appendChild(fragment);
     }
 
@@ -586,7 +590,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 onSave(this, closeModal);
             });
         } else {
-             console.error(`Erro ao configurar o modal: ${modalId}, ${abrirBtnId}, ${formId}`);
+             logger.error(`Erro ao configurar o modal: ${modalId}, ${abrirBtnId}, ${formId}`);
         }
     }
 
@@ -596,24 +600,22 @@ document.addEventListener('DOMContentLoaded', function() {
     const btnAbrirTransacao = document.getElementById('abrirModalTransacaoBtn');
     const inputTransacaoId = document.getElementById('transacaoId');
 
+    function preencherFormTransacao(form, item) {
+        form.tipo.value = item.tipo === 'DESPESA' ? 'DESPESA' : 'RECEITA';
+        form.descricao.value = item.descricao || '';
+        form.valor.value = item.valor != null ? item.valor : '';
+        form.data.value = item.data || '';
+        form.categoria.value = item.categoria || '';
+        form.status.value = item.status || 'PAGO';
+    }
+
     function abrirModalTransacao(item) {
         if (!modalTransacao || !formTransacao) return;
         formTransacao.reset();
         const tituloModal = document.getElementById('transacaoModalTitulo');
         if (tituloModal) tituloModal.textContent = item ? 'Editar Transação' : 'Nova Transação';
         if (inputTransacaoId) inputTransacaoId.value = item ? item.id : '';
-        if (item) {
-            if (item.tipo === 'DESPESA') {
-                formTransacao.tipo.value = 'DESPESA';
-            } else {
-                formTransacao.tipo.value = 'RECEITA';
-            }
-            formTransacao.descricao.value = item.descricao || '';
-            formTransacao.valor.value = item.valor != null ? item.valor : '';
-            formTransacao.data.value = item.data || '';
-            formTransacao.categoria.value = item.categoria || '';
-            formTransacao.status.value = item.status || 'PAGO';
-        }
+        if (item) preencherFormTransacao(formTransacao, item);
         modalTransacao.classList.remove('fade-out');
         modalTransacao.style.display = 'block';
     }
@@ -679,7 +681,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     showSnackbar("Erro ao salvar transação.", "error");
                 }
             } catch (err) {
-                console.error(err);
+                logger.error(err);
                 showSnackbar("Erro de conexão com o servidor.", "error");
             }
         });
@@ -713,7 +715,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     showSnackbar('Erro ao excluir transação.', 'error');
                 }
             } catch (err) {
-                console.error(err);
+                logger.error(err);
                 showSnackbar('Erro de conexão com o servidor.', 'error');
             }
         }
@@ -808,7 +810,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 showSnackbar("Erro ao salvar música.", "error");
             }
         } catch (err) {
-            console.error(err);
+            logger.error(err);
             showSnackbar("Erro de conexão com o servidor.", "error");
         }
     });
@@ -843,7 +845,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             return;
                         }
                     } catch (err) {
-                        console.error(err);
+                        logger.error(err);
                         showSnackbar('Erro de conexão com o servidor.', 'error');
                         return;
                     }
@@ -994,7 +996,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!resp.ok) return null;
             return await resp.json();
         } catch (e) {
-            console.warn('Não foi possível buscar permissões:', e);
+            logger.warn('Não foi possível buscar permissões:', e);
             return null;
         }
     }
@@ -1084,7 +1086,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (headerName) headerName.textContent = bandaData.nome;
                     }
                 } catch (e) {
-                    console.warn("Erro ao carregar detalhes da banda:", e);
+                    logger.warn("Erro ao carregar detalhes da banda:", e);
                 }
             }
 
@@ -1119,7 +1121,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         localInvitesList = convites.filter(c => c.status === 'PENDENTE');
                     }
                 } catch(e) {
-                    console.warn("Erro ao buscar convites para configurações:", e);
+                    logger.warn("Erro ao buscar convites para configurações:", e);
                     showSnackbar('Erro ao carregar convites da banda.', 'error');
                 }
             }
@@ -1132,7 +1134,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             renderPremiumCards();
         } catch(e) {
-            console.error("Erro em carregarConfiguracoes:", e);
+            logger.error("Erro em carregarConfiguracoes:", e);
             grid.innerHTML = '<p class="empty-state"><i class="fas fa-exclamation-triangle"></i> Erro ao carregar integrantes.</p>';
         }
     }
@@ -1202,7 +1204,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     showSnackbar('Erro ao atualizar a banda.', 'error');
                 }
             } catch (err) {
-                console.error(err);
+                logger.error(err);
                 showSnackbar('Erro de conexão com o servidor.', 'error');
             } finally {
                 if (btnSubmitEditarBanda) btnSubmitEditarBanda.disabled = false;
@@ -1229,7 +1231,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!respPerm.ok) return [];
             return await respPerm.json();
         } catch(e) {
-            console.warn('Erro ao buscar membros da banda:', e);
+            logger.warn('Erro ao buscar membros da banda:', e);
             showSnackbar('Erro ao carregar membros da banda.', 'error');
             return [];
         }
@@ -1404,7 +1406,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 showSnackbar('Erro ao remover membro da banda.');
             }
         } catch (e) {
-            console.error('Erro ao remover membro:', e);
+            logger.error('Erro ao remover membro:', e);
             showSnackbar('Erro de conexão com o servidor.');
         }
     }
@@ -1428,7 +1430,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 showSnackbar('Erro ao cancelar o convite.');
             }
         } catch (e) {
-            console.error('Erro ao cancelar convite:', e);
+            logger.error('Erro ao cancelar convite:', e);
             showSnackbar('Erro de conexão com o servidor.');
         }
     }
@@ -1499,7 +1501,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 resultadosBuscaModal.innerHTML = '<p style="text-align:center; color:#ef4444; padding:10px 0;">Erro ao pesquisar músicos.</p>';
             }
         } catch (e) {
-            console.error('Erro ao pesquisar:', e);
+            logger.error('Erro ao pesquisar:', e);
             resultadosBuscaModal.innerHTML = '<p style="text-align:center; color:#ef4444; padding:10px 0;">Erro de conexão.</p>';
         } finally {
             if (btnBuscarMembroModal) btnBuscarMembroModal.disabled = false;
@@ -1585,7 +1587,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         this.disabled = false;
                     }
                 } catch(e) {
-                    console.error('Erro ao enviar convite:', e);
+                    logger.error('Erro ao enviar convite:', e);
                     showSnackbar('Erro ao conectar com o servidor.');
                     this.disabled = false;
                 }
@@ -1641,7 +1643,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     showSnackbar('Erro ao salvar as permissões.');
                 }
             } catch(e) {
-                console.error("Erro ao salvar permissões:", e);
+                logger.error("Erro ao salvar permissões:", e);
                 showSnackbar('Erro de conexão ao salvar as permissões.');
             } finally {
                 submitBtn.disabled = false;
@@ -1718,7 +1720,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 listaUl.innerHTML = '<li>Erro ao carregar convites.</li>';
             }
         } catch(e) {
-            console.error('Erro ao carregar convites enviados:', e);
+            logger.error('Erro ao carregar convites enviados:', e);
             listaUl.innerHTML = '<li>Erro ao carregar convites.</li>';
         }
     }
@@ -1789,7 +1791,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (notifList) notifList.innerHTML = '<p class="notif-empty">Nenhum convite pendente.</p>';
             }
         } catch(e) {
-            console.warn('Erro ao buscar notificações para o sino:', e);
+            logger.warn('Erro ao buscar notificações para o sino:', e);
         }
     }
 
@@ -1857,7 +1859,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             })
             .catch(err => {
-                console.error("Erro ao buscar estados IBGE", err);
+                logger.error("Erro ao buscar estados IBGE", err);
                 showSnackbar('Erro ao carregar lista de estados.', 'error');
             });
             
@@ -1880,7 +1882,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                 })
                 .catch(err => {
-                    console.error("Erro ao buscar cidades IBGE", err);
+                    logger.error("Erro ao buscar cidades IBGE", err);
                     showSnackbar('Erro ao carregar lista de cidades.', 'error');
                 });
         });
@@ -1924,7 +1926,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     showSnackbar("Erro ao salvar vaga.");
                 }
             } catch (err) {
-                console.error(err);
+                logger.error(err);
                 showSnackbar("Erro de conexão.");
             } finally {
                 if (btnSubmitVaga) btnSubmitVaga.disabled = false;
@@ -1955,7 +1957,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 container.innerHTML = '<p>Erro ao carregar vagas.</p>';
             }
         } catch (e) {
-            console.error(e);
+            logger.error(e);
             container.innerHTML = '<p>Erro de conexão.</p>';
         }
     }
@@ -1979,7 +1981,7 @@ document.addEventListener('DOMContentLoaded', function() {
             } else {
                 showSnackbar('Erro ao atualizar status da vaga.', 'error');
             }
-        } catch (e) {
+        } catch {
             showSnackbar('Erro de conexão.', 'error');
         }
     }
@@ -2060,7 +2062,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         } else {
                             showSnackbar("Erro ao excluir vaga.");
                         }
-                    } catch(e) {
+                    } catch {
                         showSnackbar("Erro de conexão.");
                     }
                 }
@@ -2108,7 +2110,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const modalCandidatos = document.getElementById('candidatosModal');
     let vagaIdAtualModal = null;
-    let subTabCandidatosAtiva = 'recebidas';
 
     if (modalCandidatos) {
         modalCandidatos.querySelector('.close-button').addEventListener('click', () => {
@@ -2120,7 +2121,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const subTabRecebidas = document.getElementById('subTabRecebidas');
 
     function ativarSubTabCandidatos(subtab) {
-        subTabCandidatosAtiva = subtab;
         [subTabRecomendados, subTabRecebidas].forEach(btn => btn && btn.classList.remove('active'));
         if (subtab === 'recomendados') {
             subTabRecomendados?.classList.add('active');
@@ -2189,7 +2189,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 list.innerHTML = '<p>Erro ao buscar candidatos.</p>';
             }
         } catch (e) {
-            console.error(e);
+            logger.error(e);
             list.innerHTML = '<p>Erro de conexão.</p>';
         }
     }
@@ -2246,7 +2246,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 list.appendChild(row);
             });
         } catch (e) {
-            console.error(e);
+            logger.error(e);
             list.innerHTML = '<p>Erro de conexão.</p>';
         }
     }
@@ -2275,7 +2275,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 showSnackbar('Erro ao processar a candidatura.');
             }
         } catch (err) {
-            console.error(err);
+            logger.error(err);
             showSnackbar('Erro de conexão com o servidor.');
         } finally {
             btnClicado.disabled = false;
@@ -2386,7 +2386,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (inputUsername) {
                         inputUsername.value = data.username ? `@${data.username}` : '@defina-nas-config';
                     }
-                }).catch(console.error);
+                }).catch(logger.error);
             }
 
             if (btnCopiarUsername) {
@@ -2424,7 +2424,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             } else {
                                 showSnackbar('Erro ao alterar tipo de conta.', 'error');
                             }
-                        } catch (err) {
+                        } catch {
                             showSnackbar('Erro de conexão com o servidor.', 'error');
                         }
                     }

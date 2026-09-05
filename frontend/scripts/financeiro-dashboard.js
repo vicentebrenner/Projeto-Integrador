@@ -12,57 +12,6 @@ if (!usuarioLogadoString || !authToken) {
 
 const usuarioLogado = usuarioLogadoString ? parseJsonSeguro(usuarioLogadoString) : null;
 
-// --- SNACKBAR AUTO-CONTIDO ---
-function showSnackbar(message, type = 'success') {
-    const styleId = 'financeiroDashboardSnackbarStyles';
-    if (!document.getElementById(styleId)) {
-        const style = document.createElement('style');
-        style.id = styleId;
-        style.textContent = `
-            #snackbar {
-                visibility: hidden;
-                min-width: 280px;
-                max-width: 420px;
-                background: #ffffff;
-                color: #34495e;
-                text-align: left;
-                border-radius: 10px;
-                padding: 14px 18px;
-                position: fixed;
-                z-index: 99999;
-                left: 50%;
-                bottom: 30px;
-                transform: translateX(-50%) translateY(20px);
-                opacity: 0;
-                transition: opacity 0.3s, transform 0.3s;
-                box-shadow: 0 8px 30px rgba(0,0,0,.15);
-                border-left: 4px solid #28a745;
-                font-family: 'Inter', sans-serif;
-                font-size: 0.9rem;
-            }
-            #snackbar.show {
-                visibility: visible;
-                opacity: 1;
-                transform: translateX(-50%) translateY(0);
-            }
-        `;
-        document.head.appendChild(style);
-    }
-
-    let snackbar = document.getElementById('snackbar');
-    if (!snackbar) {
-        snackbar = document.createElement('div');
-        snackbar.id = 'snackbar';
-        document.body.appendChild(snackbar);
-    }
-
-    const isError = type === 'error';
-    snackbar.style.borderLeftColor = isError ? '#e74c3c' : '#28a745';
-    snackbar.textContent = message;
-    snackbar.className = 'show';
-    setTimeout(() => { snackbar.className = snackbar.className.replace('show', ''); }, 3000);
-}
-
 // --- RESOLVE BANDA ID ---
 function resolverBandaId() {
     if (window._bandaId) return window._bandaId;
@@ -144,7 +93,7 @@ async function carregarTransacoes() {
         mostrarEstadoSucesso();
         renderizar();
     } catch (error) {
-        console.error('Erro ao buscar financeiro:', error);
+        logger.error('Erro ao buscar financeiro:', error);
         mostrarEstadoErro('Erro de conexão. Verifique sua internet e tente novamente.');
     }
 }

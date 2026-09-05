@@ -1,3 +1,10 @@
+/* exported setupPasswordToggle, getTipoUsuarioSeguro, parseJsonSeguro, getApiUrl,
+   showSuccessPopup, showConfirmPopup, showErrorPopup, showSnackbar */
+// This is a classic <script>, not an ES module: every page loads it before
+// its own script, and the functions below are called from those sibling
+// files as plain globals. no-unused-vars can only see this one file, so it
+// flags each of them as dead -- the /* exported */ directive is ESLint's own
+// mechanism for "this looks unused here because it's used elsewhere".
 function setupPasswordToggle(inputId, toggleId) {
     const input = document.getElementById(inputId);
     const icon = document.getElementById(toggleId);
@@ -51,7 +58,7 @@ function decodeJwtPayload(token) {
             return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
         }).join(''));
         return JSON.parse(json);
-    } catch (e) {
+    } catch {
         return null;
     }
 }
@@ -75,7 +82,7 @@ function parseJsonSeguro(str, fallback) {
     if (!str) return fallback !== undefined ? fallback : null;
     try {
         return JSON.parse(str);
-    } catch (e) {
+    } catch {
         return fallback !== undefined ? fallback : null;
     }
 }
@@ -241,6 +248,6 @@ function showSnackbar(message, type = 'success') {
         snackbar.className = "show";
         setTimeout(() => { snackbar.className = snackbar.className.replace("show", ""); }, 3000);
     } else {
-        console.warn("Elemento snackbar não encontrado!");
+        logger.warn("Elemento snackbar não encontrado!");
     }
 }

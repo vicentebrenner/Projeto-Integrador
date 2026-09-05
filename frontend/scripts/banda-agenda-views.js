@@ -1,18 +1,8 @@
-// Renderizadores das três visões do calendário da banda (mês, semana,
-// dia) e do mini-calendário da sidebar. Extraído de scripts/banda-agenda.js
-// -- esse arquivo, sozinho, ainda estourava o teto de linhas depois de
-// sair de banda.js. Este bloco (os quatro "----" com cabeçalho próprio no
-// arquivo original) é a metade "grade de células" do motor; a outra
-// metade (navegação, popover de evento, drag & drop, sidebar de próximos
-// encontros) fica em banda-agenda.js.
-//
-// Chama de volta pra banda-agenda.js (onDragStart, onDrop,
-// mostrarPopoverEvento, abrirModalNovaData) e usa o estado dele (CAL,
-// dadosAgenda, MESES, DIAS_SEMANA, HORAS, COR_TIPO, eventosDosDia,
-// isoToday, isoDate) -- funciona porque os dois são scripts clássicos
-// carregados na mesma página, não módulos: a ordem entre os dois não
-// importa, contanto que ambos carreguem antes de banda.js chamar
-// iniciarCalendario().
+// Renderizadores mês/semana/dia + mini-calendário da banda. Extraído de
+// scripts/banda-agenda.js (que sozinho ainda estourava o teto). Chama de
+// volta pra banda-agenda.js e usa o estado dele (CAL, dadosAgenda, etc.) --
+// ver eslint.config.mjs pra como os dois se enxergam sem serem módulos.
+/* exported renderMes, getSemana, renderSemana, renderDia, renderMini */
 
     // ---- VISÃO MÊS ----
     function renderMes(container) {
@@ -68,7 +58,7 @@
         // Eventos do dia
         const evs = eventosDosDia(iso);
         const maxVisiveis = 3;
-        evs.slice(0, maxVisiveis).forEach((ev, i) => {
+        evs.slice(0, maxVisiveis).forEach((ev) => {
             const chip = document.createElement('div');
             chip.className = 'cal-event-chip';
             chip.style.background = COR_TIPO[ev.tipo] || COR_TIPO.outro;

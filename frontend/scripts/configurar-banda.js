@@ -100,13 +100,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 let errData;
                 try {
                     errData = await response.json();
-                } catch(e) {
+                } catch {
                     errData = { message: 'Erro desconhecido ao salvar banda.' };
                 }
                 mostrarErro(errData.message || 'Não foi possível cadastrar a banda.');
             }
         } catch (error) {
-            console.error('Erro na criação de banda:', error);
+            logger.error('Erro na criação de banda:', error);
             mostrarErro('Erro ao conectar com o servidor. Tente novamente mais tarde.');
         } finally {
             btnSalvar.disabled = false;

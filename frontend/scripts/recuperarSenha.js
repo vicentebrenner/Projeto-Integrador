@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
 
             } catch (error) {
-                console.error('Erro na requisição:', error);
+                logger.error('Erro na requisição:', error);
                 showErrorPopup('Erro de Conexão', 'Não foi possível conectar ao servidor de autenticação.');
             }
         });

@@ -20,7 +20,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const nomeInput = document.getElementById('nome');
     const emailInput = document.getElementById('email');
     const senhaInput = document.getElementById('senha');
-    const erroGeral = document.getElementById('mensagemErroCadastro');
     const tipoUsuarioInput = document.getElementById('tipoUsuario');
 
     const roleOptions = document.querySelectorAll('.role-option');
@@ -115,7 +114,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             return;
                         }
                     } catch (loginErr) {
-                        console.error('Erro no login automático pós-cadastro:', loginErr);
+                        logger.error('Erro no login automático pós-cadastro:', loginErr);
                     }
 
                     showSuccessPopup('Cadastro realizado com sucesso! Faça login.', () => {
@@ -126,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     mostrarErro('mensagemErroCadastro', msg);
                 }
             } catch (error) {
-                console.error('Erro de conexão:', error);
+                logger.error('Erro de conexão:', error);
                 mostrarErro('mensagemErroCadastro', 'Erro de conexão com o servidor.');
             }
         });

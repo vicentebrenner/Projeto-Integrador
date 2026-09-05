@@ -13,16 +13,40 @@ import quality from "./eslint-rules/index.cjs";
 
 export default defineConfig([
   {
+    // Scoped to **/*.js: this project's own eslint.config.mjs is also
+    // linted by default, and it needs sourceType "module" for its
+    // import/export -- forcing "script" globally broke that.
+    files: ["**/*.js"],
     languageOptions: {
+      // Flat config defaults sourceType to "module". These are classic
+      // <script> tags with no import/export -- "script" is what they
+      // actually are, and it's also what makes ESLint's own /* exported */
+      // directive comments take effect (they're a no-op under "module").
+      sourceType: "script",
       globals: {
         ...globals.browser,
         // Chart.js, loaded from a CDN <script> tag rather than installed as
         // a dependency -- no package.json entry will ever point at it.
         Chart: "readonly",
-        // scripts/*.js are classic scripts, not modules: everything each one
-        // declares at the top level lands on the shared global scope in
-        // page load order. These are the cross-file functions other scripts
-        // call -- all defined once, in scripts/utils.js.
+      },
+    },
+  },
+  js.configs.recommended,
+
+  // scripts/*.js are classic scripts, not modules: everything a file
+  // declares at the top level lands on the shared global scope in page
+  // load order, and sibling scripts call it as a plain global. Each block
+  // below declares one shared file's public surface as a global for every
+  // OTHER file -- `ignores` excludes the file that actually declares them,
+  // so it doesn't collide with its own declaration (no-redeclare) now that
+  // sourceType is "script". The defining file itself is already covered by
+  // its own /* exported */ comment, which is what silences no-unused-vars
+  // there.
+  {
+    files: ["**/*.js"],
+    ignores: ["scripts/utils.js"],
+    languageOptions: {
+      globals: {
         escapeHtml: "readonly",
         decodeJwtPayload: "readonly",
         getTipoUsuarioSeguro: "readonly",
@@ -33,20 +57,34 @@ export default defineConfig([
         showErrorPopup: "readonly",
         setupPasswordToggle: "readonly",
         showSnackbar: "readonly",
-        // Defined once in scripts/perfil-comum.js, called from
-        // perfil-musico.js and perfil-gestor.js.
+      },
+    },
+  },
+  {
+    // Called from perfil-musico.js and perfil-gestor.js.
+    files: ["**/*.js"],
+    ignores: ["scripts/perfil-comum.js"],
+    languageOptions: {
+      globals: {
         inicializarEstadosCidades: "readonly",
         inicializarExclusaoConta: "readonly",
         inicializarAlterarSenha: "readonly",
         carregarCidades: "readonly",
-        // Defined once in scripts/banda-agenda.js, called from banda.js
-        // (which also reads/writes dadosAgenda directly when a modal
-        // saves or removes an event) and from banda-agenda-views.js.
+      },
+    },
+  },
+  {
+    // Called from banda.js (which also reads/writes dadosAgenda directly
+    // when a modal saves or removes an event) and from
+    // banda-agenda-views.js.
+    files: ["**/*.js"],
+    ignores: ["scripts/banda-agenda.js"],
+    languageOptions: {
+      globals: {
         dadosAgenda: "writable",
         iniciarCalendario: "readonly",
         carregarAgenda: "readonly",
         renderCal: "readonly",
-        renderMini: "readonly",
         renderProximosEventos: "readonly",
         onDragStart: "readonly",
         onDrop: "readonly",
@@ -60,17 +98,31 @@ export default defineConfig([
         DIAS_SEMANA: "readonly",
         HORAS: "readonly",
         COR_TIPO: "readonly",
-        // Defined once in scripts/banda-agenda-views.js, called from
-        // scripts/banda-agenda.js.
-        renderMes: "readonly",
-        criarCelulaMes: "readonly",
-        getSemana: "readonly",
-        renderSemana: "readonly",
-        renderDia: "readonly",
       },
     },
   },
-  js.configs.recommended,
+  {
+    // Called from scripts/banda-agenda.js.
+    files: ["**/*.js"],
+    ignores: ["scripts/banda-agenda-views.js"],
+    languageOptions: {
+      globals: {
+        renderMes: "readonly",
+        getSemana: "readonly",
+        renderSemana: "readonly",
+        renderDia: "readonly",
+        renderMini: "readonly",
+      },
+    },
+  },
+  {
+    // The logging adapter, defined once in scripts/logger.js.
+    files: ["**/*.js"],
+    ignores: ["scripts/logger.js"],
+    languageOptions: {
+      globals: { logger: "readonly" },
+    },
+  },
 
   {
     // The one file in this project that runs under Node instead of in the
@@ -89,11 +141,17 @@ export default defineConfig([
     rules: {
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-var": "error",
-      // Baseline 9 as of 2026-09-05. Zero violations promotes this to "error".
-      "prefer-const": "warn",
-      // Baseline 21 as of 2026-09-05. Zero violations promotes this to "error".
+      // Baseline 9 as of 2026-09-05, fixed (all mechanical let->const) via
+      // 02-eslint-warning-burndown.md. Back to "error".
+      "prefer-const": "error",
+      // Baseline 21 as of 2026-09-05, fixed via 02-eslint-warning-burndown.md:
+      // ~14 genuine unused vars/args, and ~25 cross-file false positives
+      // (functions/vars only called from a sibling script, not this one --
+      // /* exported */ comments in the four shared-module files tell this
+      // rule about them; see utils.js, perfil-comum.js, banda-agenda.js,
+      // banda-agenda-views.js). Back to "error".
       "no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       // Baseline 2 as of 2026-09-05: both are the same real bug
@@ -104,6 +162,19 @@ export default defineConfig([
       // The size and complexity budget is all "warn" on purpose. These
       // numbers are a conversation starter about factoring, not a gate --
       // promote one to "error" once the count for it reaches zero.
+      //
+      // 02-eslint-warning-burndown.md decision gate: 67 warnings here as of
+      // 2026-09-05, concentrated in a handful of already-huge functions
+      // (banda.js's and perfil-musico.js's whole top-level DOMContentLoaded
+      // closures, carregarPerfil at complexity 41, carregarFinanceiro at 76
+      // statements, and similar). Chosen: fix the cheap majority, track the
+      // expensive tail as debt (option B). Fixed via small, isolated
+      // extractions verified in-browser: global.js's menu-dropdown builder,
+      // banda.js's renderRepertorioLista/abrirModalTransacao. 64 remain,
+      // all inside functions large enough that splitting them safely is the
+      // same kind of work as 09-file-size-refactor.md, not a lint fix --
+      // left for that process instead of rushed through here without a
+      // test suite to catch a mistake.
       complexity: ["warn", 12],
       "max-depth": ["warn", 4],
       "max-statements": ["warn", 20],
@@ -129,11 +200,29 @@ export default defineConfig([
           ],
         },
       ],
-      // Baseline 65 as of 2026-09-05. Zero violations promotes this to "error".
+      // Baseline 65 as of 2026-09-05, fixed via 02-eslint-warning-burndown.md:
+      // scripts/logger.js is a thin passthrough (still calls console.* under
+      // the hood -- no behavior change), and all call sites route through
+      // it now. Back to "error".
       "quality/no-direct-console": [
-        "warn",
+        "error",
         { logger: "the project logging helper" },
       ],
+    },
+  },
+  {
+    // The log adapter itself, plus the one script that runs under Node at
+    // build time rather than in the browser -- printing its result to the
+    // terminal is the normal way a CLI build step communicates, not
+    // something with a browser page to route through an adapter. Must come
+    // after the block above that turns quality/no-direct-console on: for a
+    // file matched by both, flat config applies the later block's rules
+    // last, so an "off" placed earlier would be silently overridden by the
+    // "warn"/"error" that follows it.
+    files: ["scripts/logger.js", "generate-config.js"],
+    plugins: { quality },
+    rules: {
+      "quality/no-direct-console": "off",
     },
   },
   {

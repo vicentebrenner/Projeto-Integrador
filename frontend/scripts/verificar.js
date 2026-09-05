@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', function() {
     const formVerificacao = document.getElementById('formVerificacao');
     if (!formVerificacao) {
-        console.error('O formulário de verificação não foi encontrado.');
+        logger.error('O formulário de verificação não foi encontrado.');
         return;
     }
 
@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 mostrarErro(errorText || 'Código de verificação inválido.');
             }
         } catch (error) {
-            console.error('Erro de conexão:', error);
+            logger.error('Erro de conexão:', error);
             mostrarErro('Não foi possível conectar ao servidor.');
         }
     });

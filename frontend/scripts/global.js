@@ -1,3 +1,46 @@
+// Iniciais do avatar a partir do nome completo: duas primeiras letras se
+// só houver um nome, ou inicial do primeiro + inicial do último sobrenome.
+function calcularIniciaisAvatar(nome) {
+    if (!nome) return '?';
+    const parts = nome.trim().split(" ");
+    if (parts.length === 1) {
+        return parts[0].substring(0, 2).toUpperCase();
+    }
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+// Monta o <li> do menu de perfil (avatar, nome, dropdown com dono do link
+// de perfil dependendo da role) -- só a construção do elemento, sem
+// anexar ao DOM nem ligar os listeners (isso continua em quem chama).
+function criarItemMenuPerfil(usuarioLogado, tipoUsuario) {
+    const nome = usuarioLogado.nome || '';
+    const inicial = calcularIniciaisAvatar(nome);
+    const linkPerfil = tipoUsuario === 'GESTOR'
+        ? `<a href="perfil-gestor.html">Meu Perfil (Gestor)</a><a href="banda.html">Painel da Banda</a>`
+        : `<a href="perfil-musico.html">Meu Perfil Músico</a>`;
+    const corBackground = escapeHtml(usuarioLogado.corAvatar || '#fa9848');
+    const primeiroNome = escapeHtml(nome.split(' ')[0]);
+
+    const perfilLi = document.createElement('li');
+    perfilLi.classList.add('perfil-container');
+    perfilLi.innerHTML = `
+        <div class="perfil-toggle" id="perfilToggle">
+            <div class="perfil-icone" id="perfilIcone" style="background-color: ${corBackground};">${escapeHtml(inicial)}</div>
+            <span class="perfil-nome-mobile">${primeiroNome}</span>
+            <svg class="perfil-chevron" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+            </svg>
+        </div>
+        <div class="perfil-dropdown" id="perfilDropdown">
+            <p>Olá, ${primeiroNome}!</p>
+            <hr>
+            ${linkPerfil}
+            <a href="#" id="btnLogout">Sair</a>
+        </div>
+    `;
+    return perfilLi;
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const menuPrincipalUl = document.querySelector('.menuPrincipal ul');
     const usuarioLogado = parseJsonSeguro(localStorage.getItem('usuarioLogado'));
@@ -8,46 +51,10 @@ document.addEventListener('DOMContentLoaded', function() {
             btnLoginAntigo.parentElement.remove();
         }
 
-        const nome = usuarioLogado.nome || '';
-        let inicial = '?';
-        if (nome) {
-            const parts = nome.trim().split(" ");
-            if (parts.length === 1) {
-                inicial = parts[0].substring(0, 2).toUpperCase();
-            } else {
-                inicial = (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-            }
-        }
         // Fonte de verdade da role: claim assinado do JWT, não o localStorage (forjável via DevTools).
         // localStorage.tipoUsuario serve só de fallback cosmético caso o token ainda não tenha sido decodificado.
         const tipoUsuario = getTipoUsuarioSeguro() || usuarioLogado.tipoUsuario || 'MUSICO';
-
-        const perfilLi = document.createElement('li');
-        perfilLi.classList.add('perfil-container');
-
-        const linkPerfil = tipoUsuario === 'GESTOR'
-            ? `<a href="perfil-gestor.html">Meu Perfil (Gestor)</a><a href="banda.html">Painel da Banda</a>`
-            : `<a href="perfil-musico.html">Meu Perfil Músico</a>`;
-
-        const corBackground = escapeHtml(usuarioLogado.corAvatar || '#fa9848');
-
-        const primeiroNome = escapeHtml(nome.split(' ')[0]);
-
-        perfilLi.innerHTML = `
-            <div class="perfil-toggle" id="perfilToggle">
-                <div class="perfil-icone" id="perfilIcone" style="background-color: ${corBackground};">${escapeHtml(inicial)}</div>
-                <span class="perfil-nome-mobile">${primeiroNome}</span>
-                <svg class="perfil-chevron" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-                </svg>
-            </div>
-            <div class="perfil-dropdown" id="perfilDropdown">
-                <p>Olá, ${primeiroNome}!</p>
-                <hr>
-                ${linkPerfil}
-                <a href="#" id="btnLogout">Sair</a>
-            </div>
-        `;
+        const perfilLi = criarItemMenuPerfil(usuarioLogado, tipoUsuario);
 
         menuPrincipalUl.appendChild(perfilLi);
 

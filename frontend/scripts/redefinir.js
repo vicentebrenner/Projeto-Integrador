@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     mostrarErro(mensagem || 'Ocorreu um erro ao redefinir a senha.');
                 }
             } catch (error) {
-                console.error('Erro na requisição:', error);
+                logger.error('Erro na requisição:', error);
                 mostrarErro('Não foi possível conectar ao servidor. Verifique se o backend está rodando.');
             }
         });
