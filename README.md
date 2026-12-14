@@ -3,6 +3,12 @@
 🇧🇷 Projeto integrador do curso Técnico em Informática do Colégio Sinodal Progresso (turma TI22), desenvolvido em equipe por **Vicente, Jean e Murilo**.
 🇺🇸 Capstone project of the IT Technician course at Colégio Sinodal Progresso (class TI22), built as a team by **Vicente, Jean and Murilo**.
 
+## 📸 Capturas de tela / Screenshots
+
+| Página inicial / Home | Login |
+|---|---|
+| ![Página inicial do Music Makers](docs/screenshots/musicmakers-home.jpg) | ![Tela de login do Music Makers](docs/screenshots/musicmakers-login.jpg) |
+
 ## 📁 Estrutura / Structure
 
 | Pasta / Folder | Descrição / Description |
